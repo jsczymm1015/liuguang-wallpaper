@@ -19,11 +19,11 @@ public final class Rotation extends JobService {
             return c.getSystemService(JobScheduler.class).schedule(job)==JobScheduler.RESULT_SUCCESS;
         }catch(RuntimeException e){return false;}
     }
-    static String save(Context c,int after,int rotate,int count,int unit){
+    static String save(Context c,int after,int rotate,int count,int unit,boolean separate){
         if(!WallpaperPolicy.validSettings(after,rotate,count,unit))return "请选择更换目标，周期需为 1 至 999 的整数";
         SharedPreferences p=Schedule.prefs(c);
         SharedPreferences.Editor edit=p.edit().putInt("afterTarget",after).putInt("rotationTarget",rotate)
-                .putInt("rotationCount",count).putInt("rotationUnit",unit);
+                .putInt("rotationCount",count).putInt("rotationUnit",unit).putBoolean("rotationSeparate",separate);
         JobScheduler jobs=c.getSystemService(JobScheduler.class);
         if(rotate==0){
             edit.remove("rotationDue").remove("rotationAnchor").apply();

@@ -449,6 +449,7 @@ public final class Engine implements SharedPreferences.OnSharedPreferenceChangeL
     }
     public int afterTarget(){return p.getInt("afterTarget",0);}
     public int rotationTarget(){return p.getInt("rotationTarget",0);}
+    public boolean rotationSeparate(){return p.getBoolean("rotationSeparate",false);}
     public int rotationCount(){return p.getInt("rotationCount",1);}
     public int rotationUnit(){return p.getInt("rotationUnit",1);}
     public String rotationNext(){
@@ -458,10 +459,10 @@ public final class Engine implements SharedPreferences.OnSharedPreferenceChangeL
     }
     public String wallpaperStatus(){return p.getString("wallStatus","暂无更换记录");}
     public String wallpaperSummary(){
-        return WallpaperPolicy.summary(afterTarget(),rotationTarget(),rotationCount(),WallpaperPolicy.UNITS[rotationUnit()]);
+        return WallpaperPolicy.summary(afterTarget(),rotationTarget(),rotationCount(),WallpaperPolicy.UNITS[rotationUnit()],rotationSeparate());
     }
-    public String saveWallpaper(int after,int rotation,int count,int unit){
-        return Rotation.save(activity,after,rotation,count,unit);
+    public String saveWallpaper(int after,int rotation,int count,int unit,boolean separate){
+        return Rotation.save(activity,after,rotation,count,unit,separate);
     }
     private boolean settingWallpaper;
     public void applyWallpaper(Uri uri,int target){

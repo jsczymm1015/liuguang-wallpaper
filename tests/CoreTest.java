@@ -61,7 +61,7 @@ public class CoreTest {
         check("one".equals(WallpaperPolicy.next(Collections.singletonList("one"),"one")),"single wallpaper");
         check(!WallpaperPolicy.validSettings(1,2,0,1)&&!WallpaperPolicy.validSettings(1,2,1000,0),"invalid rotation interval");
         check(!WallpaperPolicy.validSettings(-1,1,3,1)&&!WallpaperPolicy.validSettings(2,4,3,1),"invalid target");
-        check("未开启".equals(WallpaperPolicy.summary(0,0,1,"天")),"off by default");
+        check("未开启".equals(WallpaperPolicy.summary(0,0,1,"天",false)),"off by default");
         for(int after=0;after<4;after++)for(int b=0;b<4;b++)for(int unit=0;unit<5;unit++)
             check(WallpaperPolicy.validSettings(after,b,999,unit),"independent rotation targets");
         for(String bad:new String[]{"","-1","0","1000","1.5","99999999999999999"}){
@@ -70,7 +70,7 @@ public class CoreTest {
         }
         check(WallpaperPolicy.parseInterval("999",3,1)==999,"max interval");
         check(WallpaperPolicy.parseInterval("1",2,8)==1,"min interval");
-        check(WallpaperPolicy.summary(1,2,8,"小时").equals("新图 → 桌面  ·  每 8 小时 → 锁屏"),"different targets");
+        check(WallpaperPolicy.summary(1,2,8,"小时",false).equals("新图 → 桌面  ·  每 8 小时 → 锁屏"),"different targets");
         check(WallpaperPolicy.UNITS[4].equals("分钟")&&WallpaperPolicy.UNITS[0].equals("小时"),"stored units");
         check(!WallpaperPolicy.validSettings(0,1,1,5),"invalid rotation unit");
         check(WallpaperPolicy.nextDue(start,start,1,4)==start+60000L,"one minute");
@@ -80,12 +80,47 @@ public class CoreTest {
         for(int u=0;u<4;u++)check(WallpaperPolicy.nextDue(start,start,1,u)==Plan.next(start,start,1,u,ZoneId.systemDefault()),"old rotation interval");
         try{Plan.next(start,start,1,4,utc);throw new AssertionError("minute units not for paid jobs");}
         catch(IllegalArgumentException expected){}
+        testDualRotation();
         CreativeTest.run();
         ServiceTest.run();
         slashRegression();
         testDiagnostics();
         System.out.println("Core checks passed: "+tests);
         if(args.length>0)route(args[0]);
+    }
+
+    static void testDualRotation(){
+        Random rng=new Random(161L);
+        check(WallpaperPolicy.randomPair(Collections.emptyList(),null,null,rng)==null,"random empty");
+        for(List<String> one:Arrays.asList(Collections.singletonList("x"),Arrays.asList("x","x"))){
+            WallpaperPolicy.Pair<String> pair=WallpaperPolicy.randomPair(one,"x",null,rng);
+            check("x".equals(pair.home)&&"x".equals(pair.lock),"share only image");
+        }
+        List<String> two=Arrays.asList("a","b");
+        WallpaperPolicy.Pair<String> swapped=WallpaperPolicy.randomPair(two,"a","b",rng);
+        check("b".equals(swapped.home)&&"a".equals(swapped.lock),"swap both images");
+        for(int size=2;size<=5;size++){
+            List<String> album=Collections.unmodifiableList(Arrays.asList("a","b","c","d","e").subList(0,size));
+            List<String> history=new ArrayList<>(album);
+            history.add(null);
+            history.add("removed");
+            Set<String> seen=new HashSet<>();
+            for(String home:history)for(String lock:history){
+                for(int i=0;i<12;i++){
+                    WallpaperPolicy.Pair<String> pair=WallpaperPolicy.randomPair(album,home,lock,rng);
+                    check(album.contains(pair.home)&&album.contains(pair.lock)&&!pair.home.equals(pair.lock),"different local images");
+                    int repeats=(pair.home.equals(home)?1:0)+(pair.lock.equals(lock)?1:0);
+                    int unavoidable=size==2&&album.contains(home)&&home.equals(lock)?1:0;
+                    check(repeats==unavoidable,"avoid previous image on each screen");
+                    if(home==null&&lock==null)seen.add(pair.home+pair.lock);
+                }
+            }
+            check(seen.size()>=size,"varied random pairs");
+        }
+        check(WallpaperPolicy.summary(0,3,5,"分钟",false).endsWith("（同一张图）"),"shared summary");
+        check(WallpaperPolicy.summary(0,3,5,"分钟",true).endsWith("（各自随机）"),"random summary");
+        for(int target=0;target<3;target++)
+            check(WallpaperPolicy.summary(3,target,5,"分钟",true).equals(WallpaperPolicy.summary(3,target,5,"分钟",false)),"dual mode only");
     }
 
     static JSONObject anytls()throws Exception{

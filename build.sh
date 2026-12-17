@@ -14,7 +14,7 @@ cp NOTICE.md "$tmp/assets/licenses/"
 libraries=(deps/{kotlin-stdlib,okhttp,okio-jvm,snakeyaml}-*.jar)
 "$bt/aapt2" compile --dir "$src/res" -o "$tmp/res.zip"
 "$bt/aapt2" link -o "$tmp/base.apk" -I "$jar" --manifest "$src/AndroidManifest.xml" -A "$tmp/assets" \
-  --java "$tmp/gen" --version-code 10 --version-name 1.6.0 "$tmp/res.zip"
+  --java "$tmp/gen" --version-code 11 --version-name 1.6.1 "$tmp/res.zip"
 javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$jar:$bt/core-lambda-stubs.jar" \
   -classpath "$(IFS=:;echo "${libraries[*]}")" -d "$tmp/classes" "$src/java/cn/shijing/wallpaper/"*.java "$tmp/gen/cn/shijing/wallpaper/R.java"
 find "$tmp/classes" -name '*.class' > "$tmp/in.txt"
@@ -27,7 +27,7 @@ if [[ ! -e .local/sign.p12 ]]; then
     openssl rand -hex 32 > .local/pass
     keytool -genkeypair -keystore .local/sign.p12 -storepass:file .local/pass -alias shijing -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Shijing"
 fi
-out=dist/流光壁纸-1.6.0-arm64.apk
+out=dist/流光壁纸-1.6.1-arm64.apk
 "$bt/apksigner" sign --ks .local/sign.p12 --ks-pass file:.local/pass --out "$out" "$tmp/aligned.apk"
 "$bt/apksigner" verify --verbose "$out"
 "$bt/aapt2" dump badging "$out" | head -35

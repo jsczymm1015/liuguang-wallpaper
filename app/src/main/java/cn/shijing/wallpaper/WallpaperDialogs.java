@@ -230,11 +230,15 @@ final class WallpaperDialogs {
         private int afterTarget;
         private int rotationTarget;
         private int rotationUnit;
+        private boolean separateRandom;
         private final int initialCount;
         private final String[] units;
 
         private UiTheme.FlowLayout afterFlow;
+        private TextView separateHint;
         private UiTheme.FlowLayout rotationFlow;
+        private LinearLayout separateBox;
+        private UiTheme.FlowLayout separateFlow;
         private LinearLayout intervalRow;
         private EditText intervalEdit;
         private UiTheme.FlowLayout unitFlow;
@@ -258,6 +262,7 @@ final class WallpaperDialogs {
             int rawCount = engine.rotationCount();
             this.initialCount = (rawCount >= 1 && rawCount <= 999) ? rawCount : 1;
             this.rotationUnit = clampIndex(engine.rotationUnit(), this.units);
+            this.separateRandom = engine.rotationSeparate();
 
             View root = buildView();
             this.dialog = new AlertDialog.Builder(
@@ -427,13 +432,40 @@ final class WallpaperDialogs {
             rotCard.addView(rotTitleRow);
 
             TextView rotDesc = new TextView(activity);
-            rotDesc.setText("按画廊顺序循环播放，无需联网或 API 密钥。");
+            rotDesc.setText("使用本地图片，无需联网或 API 密钥。");
             rotDesc.setTextColor(UiTheme.TEXT_MUTED);
             rotDesc.setTextSize(11.5f);
+            rotDesc.setLineSpacing(UiTheme.dpf(activity, 2f), 1.0f);
             rotCard.addView(rotDesc, topMarginParams(activity, 3));
 
             rotationFlow = new UiTheme.FlowLayout(activity, UiTheme.dp(activity, 7), UiTheme.dp(activity, 7));
             rotCard.addView(rotationFlow, topMarginParams(activity, 9));
+
+            // Dual-screen rotation mode (only shown when rotationTarget == 3)
+            separateBox = new LinearLayout(activity);
+            separateBox.setOrientation(LinearLayout.VERTICAL);
+            separateBox.setPadding(UiTheme.dp(activity, 10), UiTheme.dp(activity, 8),
+                    UiTheme.dp(activity, 10), UiTheme.dp(activity, 8));
+            separateBox.setBackground(UiTheme.roundedStroke(
+                    0x4D101536, UiTheme.BORDER_DIVIDER, UiTheme.dp(activity, 1), UiTheme.dpf(activity, 11)));
+
+            TextView separateLabel = new TextView(activity);
+            separateLabel.setText("双屏轮播方式");
+            separateLabel.setTextColor(UiTheme.TEXT_SECONDARY);
+            separateLabel.setTextSize(12f);
+            separateLabel.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            separateBox.addView(separateLabel);
+
+            separateFlow = new UiTheme.FlowLayout(activity, UiTheme.dp(activity, 7), UiTheme.dp(activity, 7));
+            separateBox.addView(separateFlow, topMarginParams(activity, 7));
+
+            separateHint = new TextView(activity);
+            separateHint.setTextColor(UiTheme.TEXT_MUTED);
+            separateHint.setTextSize(11f);
+            separateHint.setLineSpacing(UiTheme.dpf(activity, 2f), 1.0f);
+            separateBox.addView(separateHint, topMarginParams(activity, 6));
+
+            rotCard.addView(separateBox, topMarginParams(activity, 9));
 
             // Rotation interval & unit selector
             intervalRow = new LinearLayout(activity);
@@ -642,6 +674,7 @@ final class WallpaperDialogs {
 
             renderAfterChips();
             renderRotationChips();
+            renderSeparateChips();
             renderUnitChips();
             updateDynamicFormHints();
 
@@ -687,6 +720,24 @@ final class WallpaperDialogs {
                     }
                 });
                 rotationFlow.addView(chip);
+            }
+        }
+
+        private void renderSeparateChips() {
+            separateFlow.removeAllViews();
+            for (int i = 0; i < 2; i++) {
+                final boolean random = i == 1;
+                boolean selected = separateRandom == random;
+                TextView chip = createTargetChip(random ? "各自随机" : "同一张图", selected, false, false);
+                chip.setSelected(selected);
+                chip.setOnClickListener(v -> {
+                    if (separateRandom == random) return;
+                    separateRandom = random;
+                    clearError();
+                    renderSeparateChips();
+                    updateDynamicFormHints();
+                });
+                separateFlow.addView(chip);
             }
         }
 
@@ -757,6 +808,12 @@ final class WallpaperDialogs {
         }
 
         private void updateDynamicFormHints() {
+            boolean showSeparate = (rotationTarget == 3);
+            separateBox.setVisibility(showSeparate ? View.VISIBLE : View.GONE);
+            separateHint.setText(separateRandom
+                    ? "桌面和锁屏随机选用不同图片。画廊只有一张时共用。"
+                    : "按画廊顺序轮播，桌面和锁屏同步显示同一张图。");
+
             intervalRow.setAlpha(rotationTarget == 0 ? 0.62f : 1.0f);
 
             boolean overlap = (afterTarget & rotationTarget) != 0;
@@ -787,7 +844,7 @@ final class WallpaperDialogs {
                 return;
             }
 
-            String err = engine.saveWallpaper(afterTarget, rotationTarget, countVal, rotationUnit);
+            String err = engine.saveWallpaper(afterTarget, rotationTarget, countVal, rotationUnit, separateRandom);
             if (err != null) {
                 showError(err);
                 return;
