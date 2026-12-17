@@ -1,0 +1,10 @@
+<resources>
+    <item type="id" name="request"/>
+    <style name="Theme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#64F1FF</item>
+        <item name="android:windowBackground">#0D0B20</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>
